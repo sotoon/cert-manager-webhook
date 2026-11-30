@@ -16,17 +16,39 @@ helm install cert-manager-webhook oci://ghcr.io/sotoon/cert-manager-webhook/helm
 
 The image is `ghcr.io/sotoon/cert-manager-webhook` (git tag). The chart is a separate GHCR package at `ghcr.io/sotoon/cert-manager-webhook/helm` (Helm chart version).
 
-### Sotoon internal registry
 
-Install by running below command:
+### Pod Security
 
-```terminal
-helm install cert-manager-webhook https://admin.registry.platform.ske.sotoon.ir/repository/helm-hosted/cert-manager-webhook \
-  --namespace cert-manager \
-  --version 1.3.20
+By default the chart sets no security context. To run under the Pod Security Standard `restricted`, listen on an unprivileged port and set the security context (see the example in `values.yaml`):
+
+```yaml
+securePort: 8443
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
 ```
 
-make sure you have access to admin.registry.platform.ske.sotoon.ir
+## Custom nameservers
+
+DNS-01 challenges work with domains delegated to custom nameservers that serve the
+Sotoon DNS zone. The webhook discovers the authoritative zone from DNS and patches
+only its TXT records. It preserves `spec.nameserverPair`, including when that field
+is newer than the webhook's vendored DomainZone types. The DomainZone must have
+status `OK` or `QuickCDN Error` before a challenge can be presented or cleaned up.
+
+The platform CNAME suffixes include `ns.sotoon53.ir`. When presenting a challenge,
+a CNAME at the challenge name must point to an accepted platform suffix. CleanUp
+can remove an existing TXT value after a CNAME changes. Configure additional
+platform aliases with `AUTHORITATIVE_DNS_SUFFIXES` when needed. This setting
+replaces the default suffix list.
 
 ## Example
 
@@ -92,7 +114,7 @@ spec:
               apiTokenSecretRef:
                 key: <key>
                 name: <apiTokenSecretRef>
-              endpoint: https://api.sotoon.ir/delivery/v1
+              endpoint: https://api.sotoon.ir/delivery/v2.1-kube
               inCluster: false
               namespace: <namespace in cdn>
 
@@ -123,7 +145,7 @@ spec:
               apiTokenSecretRef:
                 key: <key>
                 name: <apiTokenSecretRef>
-              endpoint: https://api.sotoon.ir/delivery/v1
+              endpoint: https://api.sotoon.ir/delivery/v2.1-kube
               inCluster: false
               namespace: <namespace in cdn>
               usePublicResolver: true  # Query configured nameservers directly
@@ -142,7 +164,7 @@ Or via Helm install command:
 
 ```bash
 helm install cert-manager-webhook \
-  https://admin.registry.platform.ske.sotoon.ir/repository/helm-hosted/cert-manager-webhook \
+  oci://ghcr.io/sotoon/cert-manager-webhook/helm\
   --namespace cert-manager \
   --version 1.3.20 \
   --set "nameServers[0]=10.0.0.5" \

@@ -3,20 +3,14 @@
 اگر repository قبلاً اضافه نشده، ابتدا آن را اضافه کنید:
 
 ```bash
-helm repo add sotoon https://admin.registry.platform.ske.sotoon.ir/repository/helm-hosted/
+helm repo add sotoon oci://ghcr.io/sotoon/cert-manager-webhook/helm
 
 helm repo update
 ```
 
-### نکته
-
-آدرس `https://admin.registry.platform.ske.sotoon.ir/` فقط از داخل ماشین‌های کلاستر قابل دسترسی است.
-اگر از بیرون کلاستر هستید، برای دسترسی باید از bastion استفاده کنید.
-
-برای نصب helm chart مربوط به webhook از دستور زیر استفاده کنید:
 
 ```bash
-helm install cert-manager-webhook https://admin.registry.platform.ske.sotoon.ir/repository/helm-hosted/cert-manager-webhook \
+helm install cert-manager-webhook oci://ghcr.io/sotoon/cert-manager-webhook/helm \
   --namespace cert-manager \
   --version 1.3.20
 
@@ -49,7 +43,7 @@ spec:
               apiTokenSecretRef:
                 key: <key>
                 name: <apiTokenSecretRef>
-              endpoint: https://api.sotoon.ir/delivery/v1
+              endpoint: https://api.sotoon.ir/delivery/v2.1-kube
               inCluster: false
               namespace: <namespace in cdn>
 
@@ -133,7 +127,7 @@ spec:
               apiTokenSecretRef:
                 key: <key>
                 name: <apiTokenSecretRef>
-              endpoint: https://api.sotoon.ir/delivery/v1
+              endpoint: https://api.sotoon.ir/delivery/v2.1-kube
               inCluster: false
               namespace: <namespace in cdn>
               usePublicResolver: true  # فعال‌کردن
@@ -162,7 +156,7 @@ nameServers:
 
 ```bash
 helm install cert-manager-webhook \
-  https://admin.registry.platform.ske.sotoon.ir/repository/helm-hosted/cert-manager-webhook \
+  oci://ghcr.io/sotoon/cert-manager-webhook/helm \
   --namespace cert-manager \
   --version 1.3.20 \
   --set "nameServers[0]=10.0.0.5" \
@@ -173,7 +167,7 @@ helm install cert-manager-webhook \
 
 ```bash
 helm install cert-manager-webhook \
-  https://admin.registry.platform.ske.sotoon.ir/repository/helm-hosted/cert-manager-webhook \
+  oci://ghcr.io/sotoon/cert-manager-webhook/helm \
   --namespace cert-manager \
   --version 1.3.20 \
   -f values.yaml
